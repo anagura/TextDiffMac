@@ -1,0 +1,4 @@
+Hello Avalonia
+This is a test
+New added line
+Unchanged line

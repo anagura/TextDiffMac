@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TextDiffMac.App/TextDiffMac.App.csproj" />
+    <Project Path="src/TextDiffMac.Core/TextDiffMac.Core.csproj" />
+  </Folder>
+</Solution>

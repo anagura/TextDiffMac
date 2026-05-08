@@ -1,0 +1,16 @@
+[Bb]in/
+[Oo]bj/
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.DS_Store
+Thumbs.db
+publish/
+*.nupkg
+# Avalonia specific
+.avalonia/
+# App settings (containing local paths)
+settings.json

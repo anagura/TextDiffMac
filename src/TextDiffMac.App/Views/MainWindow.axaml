@@ -1,0 +1,191 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TextDiffMac.App.ViewModels"
+        xmlns:models="using:TextDiffMac.Core.Models"
+        xmlns:conv="using:TextDiffMac.App.Converters"
+        xmlns:ctrl="using:TextDiffMac.App.Controls"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="600"
+        x:Class="TextDiffMac.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="TextDiffMac - テキスト比較ツール"
+        Background="#1e1e1e">
+
+    <Window.Resources>
+        <conv:DiffLineTypeToBrushConverter x:Key="TypeConverter"/>
+        <conv:DiffLineBackgroundConverter x:Key="BackgroundConverter"/>
+    </Window.Resources>
+
+    <Window.Styles>
+        <Style Selector="ListBoxItem">
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Height" Value="25"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+    </Window.Styles>
+
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Alt+Down" Command="{Binding GoToNextDiffCommand}"/>
+        <KeyBinding Gesture="Alt+Up" Command="{Binding GoToPreviousDiffCommand}"/>
+        <KeyBinding Gesture="Cmd+Alt+Right" Command="{Binding CopyLeftToRightCommand}"/>
+        <KeyBinding Gesture="Cmd+Alt+Left" Command="{Binding CopyRightToLeftCommand}"/>
+    </Window.KeyBindings>
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+        <!-- Toolbar -->
+        <Border Grid.Row="0" Background="#2d2d2d" Padding="10" BorderBrush="#3d3d3d" BorderThickness="0,0,0,1">
+            <StackPanel Orientation="Horizontal" Spacing="15">
+                <Button Command="{Binding SelectLeftFileCommand}" Content="📂 左側を選択" Padding="10,5"/>
+                <Button Command="{Binding SelectRightFileCommand}" Content="📂 右側を選択" Padding="10,5"/>
+                <Button Command="{Binding CompareCommand}" Content="🔄 比較開始" IsEnabled="{Binding !IsBusy}" 
+                        Padding="15,5" Background="#007acc" Foreground="White"/>
+                
+                <Separator Background="#3d3d3d" Width="1" Height="20"/>
+
+                <!-- Diff Navigation -->
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <Button Command="{Binding GoToPreviousDiffCommand}" Content="↑ 前の差分" Padding="10,5" ToolTip.Tip="Alt+Up"/>
+                    <Button Command="{Binding GoToNextDiffCommand}" Content="↓ 次の差分" Padding="10,5" ToolTip.Tip="Alt+Down"/>
+                </StackPanel>
+
+                <Separator Background="#3d3d3d" Width="1" Height="20"/>
+
+                <!-- Merge Buttons -->
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <Button Command="{Binding CopyRightToLeftCommand}" Content="← 右を左へ" Padding="10,5" ToolTip.Tip="Cmd+Alt+Left" Background="#5a3d00" Foreground="White"/>
+                    <Button Command="{Binding CopyLeftToRightCommand}" Content="→ 左を右へ" Padding="10,5" ToolTip.Tip="Cmd+Alt+Right" Background="#5a3d00" Foreground="White"/>
+                </StackPanel>
+
+                <Separator Background="#3d3d3d" Width="1" Height="20"/>
+                
+                <!-- Search Bar -->
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                    <TextBlock Text="🔍" VerticalAlignment="Center"/>
+                    <TextBox Text="{Binding SearchText}" PlaceholderText="検索..." Width="200" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsBusy}" Width="100" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+
+        <!-- File Paths -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,*" Background="#252526">
+            <TextBlock Grid.Column="0" Text="{Binding LeftFilePath}" Margin="10,5" Foreground="#cccccc" FontSize="12" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Grid.Column="1" Text="{Binding RightFilePath}" Margin="10,5" Foreground="#cccccc" FontSize="12" TextTrimming="CharacterEllipsis"/>
+        </Grid>
+
+        <!-- Diff View -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,1,*">
+            <!-- Left Side -->
+            <Grid Grid.Column="0" ColumnDefinitions="*, 48">
+                <ListBox x:Name="LeftListBox" Grid.Column="0" 
+                         ItemsSource="{Binding LeftLines}" 
+                         SelectedIndex="{Binding SelectedIndex}"
+                         Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:DiffLine">
+                            <Border BorderThickness="0" Height="25">
+                                <Border.Background>
+                                    <MultiBinding Converter="{StaticResource BackgroundConverter}">
+                                        <Binding Path="Type"/>
+                                        <Binding Path="IsSelected"/>
+                                    </MultiBinding>
+                                </Border.Background>
+                                <Grid ColumnDefinitions="40, 20, *">
+                                    <TextBlock Grid.Column="0" Text="{Binding LineNumber}" Foreground="#858585" 
+                                               TextAlignment="Right" Padding="0,0,5,0" FontSize="12" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Symbol}" 
+                                               Foreground="{Binding Type, Converter={StaticResource TypeConverter}, ConverterParameter=Foreground}"
+                                               FontWeight="Bold" TextAlignment="Center" VerticalAlignment="Center"/>
+                                    <ItemsControl Grid.Column="2" ItemsSource="{Binding Fragments}" Margin="5,0" VerticalAlignment="Center">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal"/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="models:TextFragment">
+                                                <TextBlock Text="{Binding Text}" 
+                                                           Background="{Binding Converter={StaticResource TypeConverter}, ConverterParameter=Highlight}"
+                                                           Foreground="{Binding Converter={StaticResource TypeConverter}, ConverterParameter=Foreground}"
+                                                           FontFamily="Cascadia Code,Consolas,Monospace"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <!-- Left Minimap -->
+                <ctrl:MinimapControl x:Name="LeftMinimap" Grid.Column="1" Width="48" Background="#1a1a1a"
+                                     Lines="{Binding LeftLines}"
+                                     PointerPressed="OnMinimapPointerPressed"
+                                     PointerMoved="OnMinimapPointerMoved"
+                                     PointerReleased="OnMinimapPointerReleased"/>
+            </Grid>
+
+            <GridSplitter Grid.Column="1" Width="1" Background="#3d3d3d"/>
+
+            <!-- Right Side -->
+            <Grid Grid.Column="2" ColumnDefinitions="*, 48">
+                <ListBox x:Name="RightListBox" Grid.Column="0" 
+                         ItemsSource="{Binding RightLines}" 
+                         SelectedIndex="{Binding SelectedIndex}"
+                         Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="models:DiffLine">
+                            <Border BorderThickness="0" Height="25">
+                                <Border.Background>
+                                    <MultiBinding Converter="{StaticResource BackgroundConverter}">
+                                        <Binding Path="Type"/>
+                                        <Binding Path="IsSelected"/>
+                                    </MultiBinding>
+                                </Border.Background>
+                                <Grid ColumnDefinitions="40, 20, *">
+                                    <TextBlock Grid.Column="0" Text="{Binding LineNumber}" Foreground="#858585" 
+                                               TextAlignment="Right" Padding="0,0,5,0" FontSize="12" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Symbol}" 
+                                               Foreground="{Binding Type, Converter={StaticResource TypeConverter}, ConverterParameter=Foreground}"
+                                               FontWeight="Bold" TextAlignment="Center" VerticalAlignment="Center"/>
+                                    <ItemsControl Grid.Column="2" ItemsSource="{Binding Fragments}" Margin="5,0" VerticalAlignment="Center">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal"/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="models:TextFragment">
+                                                <TextBlock Text="{Binding Text}" 
+                                                           Background="{Binding Converter={StaticResource TypeConverter}, ConverterParameter=Highlight}"
+                                                           Foreground="{Binding Converter={StaticResource TypeConverter}, ConverterParameter=Foreground}"
+                                                           FontFamily="Cascadia Code,Consolas,Monospace"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <!-- Right Minimap -->
+                <ctrl:MinimapControl x:Name="RightMinimap" Grid.Column="1" Width="48" Background="#1a1a1a"
+                                     Lines="{Binding RightLines}"
+                                     PointerPressed="OnMinimapPointerPressed"
+                                     PointerMoved="OnMinimapPointerMoved"
+                                     PointerReleased="OnMinimapPointerReleased"/>
+            </Grid>
+        </Grid>
+
+        <!-- Status Bar -->
+        <Border Grid.Row="3" Background="#007acc" Padding="5,2">
+            <TextBlock Text="{Binding StatusMessage}" Foreground="White" FontSize="12"/>
+        </Border>
+    </Grid>
+</Window>

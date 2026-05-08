@@ -1,0 +1,42 @@
+[
+  {
+    "id": 1,
+    "name": "鈴木花子",
+    "email": "user1@test.jp",
+    "age": 21,
+    "city": "大阪府",
+    "created_at": "2024-01-01 01:00:00"
+  },
+  {
+    "id": 2,
+    "name": "佐藤一郎",
+    "email": "user2@sample.co.jp",
+    "age": 22,
+    "city": "北海道",
+    "created_at": "2024-01-01 02:00:00"
+  },
+  {
+    "id": 3,
+    "name": "高橋美咲",
+    "email": "user3@demo.ne.jp",
+    "age": 29,
+    "city": "福岡県",
+    "created_at": "2024-01-01 03:00:00"
+  },
+  {
+    "id": 4,
+    "name": "伊藤健太",
+    "email": "user4@mail.example.jp",
+    "age": 24,
+    "city": "愛知県",
+    "created_at": "2024-01-01 04:00:00"
+  },
+  {
+    "id": 5,
+    "name": "大塚由美",
+    "email": "user5@example.com",
+    "age": 25,
+    "city": "神奈川県",
+    "created_at": "2024-01-01 05:00:00"
+  }
+]
